@@ -1,16 +1,12 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-from neural_nlp_engine import predict_intent, get_nlp_system_status
-from campus_ai_reasoner import run_campus_ai_reasoning
-from rl_agent_trainer import get_rl_recommendation, get_rl_system_status
-from em_activity_model import infer_activity_mode_em, get_em_system_status
 
 app = Flask(__name__)
 
 ALLOWED_ORIGINS = {
     "http://localhost:5173",
     "http://127.0.0.1:5173",
-    "https://YOUR-NETLIFY-SITE.netlify.app",
+    "https://finalprojectjuanbarrera.netlify.app/",
 }
 
 CORS(
@@ -47,6 +43,31 @@ def handle_preflight():
         response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
 
         return response
+
+
+def get_predict_intent():
+    from neural_nlp_engine import predict_intent
+    return predict_intent
+
+
+def get_nlp_status_function():
+    from neural_nlp_engine import get_nlp_system_status
+    return get_nlp_system_status
+
+
+def get_campus_reasoner():
+    from campus_ai_reasoner import run_campus_ai_reasoning
+    return run_campus_ai_reasoning
+
+
+def get_rl_functions():
+    from rl_agent_trainer import get_rl_recommendation, get_rl_system_status
+    return get_rl_recommendation, get_rl_system_status
+
+
+def get_em_functions():
+    from em_activity_model import infer_activity_mode_em, get_em_system_status
+    return infer_activity_mode_em, get_em_system_status
 
 
 LOCATION_LABELS = {
@@ -1155,11 +1176,16 @@ def home():
 
 @app.route("/nlp-status", methods=["GET"])
 def nlp_status():
+    get_nlp_system_status = get_nlp_status_function()
     return jsonify(get_nlp_system_status())
 
 
 @app.route("/ai-status", methods=["GET"])
 def ai_status():
+    get_nlp_system_status = get_nlp_status_function()
+    _, get_rl_system_status = get_rl_functions()
+    _, get_em_system_status = get_em_functions()
+
     return jsonify({
         "nlp_system": get_nlp_system_status(),
         "reinforcement_learning": get_rl_system_status(),
@@ -1181,6 +1207,11 @@ def ask_agent():
         return jsonify({"error": "No question was provided"}), 400
 
     all_agents = data.get("all_agents", [agent])
+
+    predict_intent = get_predict_intent()
+    run_campus_ai_reasoning = get_campus_reasoner()
+    get_rl_recommendation, _ = get_rl_functions()
+    infer_activity_mode_em, _ = get_em_functions()
 
     nlp_prediction = predict_intent(question)
     campus_reasoning = run_campus_ai_reasoning(agent, all_agents)
@@ -1245,4 +1276,4 @@ def ask_agent():
 
 
 if __name__ == "__main__":
-    app.run(debug=False, host="0.0.0.0", port=5000)
+    app.run(debug=False, host="0.0.0.0", port=5001)
